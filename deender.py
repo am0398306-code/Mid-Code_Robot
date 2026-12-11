@@ -1,42 +1,56 @@
+
 def drive(speed, angle):
+    global M1, M2, M3, M4
     M1 = speed * sind(angle - 45)
     M2 = speed * sind(angle - 135)
     M3 = speed * sind(angle - 225)
     M4 = speed * sind(angle - 315)
 
 def turn(speed):
+    global M1, M2, M3, M4
     M1 = speed
     M2 = speed
     M3 = speed
     M4 = speed
-    
+
 def stop():
+    global M1, M2, M3, M4
     M1 = 0
     M2 = 0
     M3 = 0
     M4 = 0
 
-Y_MAX = 40
 SPEED = 75
+TOL = 5
+CENTER_SPEED = 45
+
+def go_to_center():
+    fb_diff = US_Front - US_Back
+    lr_diff = US_Left - US_Right
+
+    if abs(fb_diff) <= TOL and abs(lr_diff) <= TOL:
+        stop()
+        return
+
+    move_angle = atan2d(lr_diff, fb_diff)
+    drive(CENTER_SPEED, move_angle)
 
 def loop():
-    my_owngoal_dist = abs(OwnGoal_Dist * cosd(OwnGoal_Angle))
-    print(my_owngoal_dist)
-    if PosY > Y_MAX and Ball_Angle > 0 and my_owngoal_dist > 10 and Ball_Dist < 50:
-        drive(SPEED, 180)
-    elif PosY < -Y_MAX and Ball_Angle < 0 and my_owngoal_dist > 10  and Ball_Dist < 50:
-        drive(SPEED, 180)
-    elif Ball_Caught:
+    if not Ball_Seen:
+        go_to_center()
+        return
+
+    if Goal_Angle > 10:
+        turn(SPEED)
+    elif Goal_Angle < -10:
+        turn(-SPEED)
+    elif Ball_Dist < 12 and abs(Ball_Angle) < 10:
         Kick = 1.0
-    elif my_owngoal_dist < 20:
+    elif Ball_Dist >= 12 and abs(Ball_Angle) < 10:
         drive(SPEED, 0)
-    elif my_owngoal_dist > 30:
-        drive(SPEED, 180)
-    elif PosY > Y_MAX:
-        drive(SPEED, -90)
-    elif PosY < -Y_MAX:
-        drive(SPEED, 90)
-    elif Ball_Angle > 0:
-        drive(SPEED, 90)
-    elif Ball_Angle < 0:
-        drive(SPEED, -90)
+    elif Ball_Angle > 10:
+        drive(SPEED, Ball_Angle + 60)
+    elif Ball_Angle < -10:
+        drive(SPEED, Ball_Angle - 60)
+    else:
+        stop()
